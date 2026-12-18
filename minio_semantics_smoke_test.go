@@ -39,9 +39,13 @@ func TestMinIOStorageSemanticsSmoke(t *testing.T) {
 	})
 	assert.Nil(t, err)
 	exists, err := client.BucketExists(ctx, bucket)
-	assert.Nil(t, err)
+	if err != nil {
+		t.Skipf("MinIO 不可用，跳过集成测试: %v", err)
+	}
 	if !exists {
-		assert.Nil(t, client.MakeBucket(ctx, bucket, minio.MakeBucketOptions{}))
+		if err := client.MakeBucket(ctx, bucket, minio.MakeBucketOptions{}); err != nil {
+			t.Skipf("无法创建测试 bucket，跳过集成测试: %v", err)
+		}
 	}
 	cm := s3_storage.NewS3ConnectionManagerFromClient(client)
 	s, err := NewMinIOStorage(ctx, &s3_storage.S3StorageOptions{
